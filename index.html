@@ -17,9 +17,20 @@
         (function () {
             const STORAGE_KEY = 'fleet_upas_last_theme_color';
 
+            function normalizeHex(color) {
+                if (typeof color !== 'string') return null;
+                const trimmed = color.trim();
+                if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase();
+                if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+                    const [, r, g, b] = trimmed;
+                    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+                }
+                return null;
+            }
+
             function applyWrapperThemeColor(color) {
-                if (typeof color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(color.trim())) return;
-                const hex = color.trim();
+                const hex = normalizeHex(color);
+                if (!hex) return;
                 let meta = document.querySelector('meta[name="theme-color"]');
                 if (!meta) {
                     meta = document.createElement('meta');
@@ -47,9 +58,12 @@
                 const data = event.data;
                 if (!data || data.type !== 'FLEET_UPAS_THEME_COLOR' || !data.color) return;
 
-                applyWrapperThemeColor(data.color);
+                const hex = normalizeHex(data.color);
+                if (!hex) return;
+
+                applyWrapperThemeColor(hex);
                 try {
-                    localStorage.setItem(STORAGE_KEY, data.color);
+                    localStorage.setItem(STORAGE_KEY, hex);
                 } catch (e) {}
             });
         })();
